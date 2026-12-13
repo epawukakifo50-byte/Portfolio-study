@@ -1,0 +1,371 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == 'epawukakifo50@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    function isModeratorOrAdmin() {
+      return isAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'moderator'
+      );
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'studentGroup', 'department', 'role',
+        'notifyOnFeedback', 'notifyOnModeration', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'displayName', 'studentGroup', 'department', 'role',
+        'notifyOnFeedback', 'notifyOnModeration', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+      data.studentGroup is string && data.studentGroup.size() >= 1 && data.studentGroup.size() <= 80 &&
+      data.department is string && data.department.size() >= 1 && data.department.size() <= 120 &&
+      data.role is string && data.role.size() <= 20 && data.role in ['student', 'moderator', 'admin'] &&
+      data.notifyOnFeedback is bool &&
+      data.notifyOnModeration is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+      isValidId(data.uid) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidPortfolioProject(data) {
+      return data.keys().hasAll([
+        'id', 'authorId', 'authorName', 'authorGroup', 'title', 'subtitle',
+        'category', 'concept', 'inspiration', 'coverImage', 'sectionsJson',
+        'bgColor', 'textColor', 'fontSize', 'textAlign', 'layoutMode',
+        'status', 'moderationComment', 'visibility', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'authorId', 'authorName', 'authorGroup', 'title', 'subtitle',
+        'category', 'concept', 'inspiration', 'coverImage', 'sectionsJson',
+        'bgColor', 'textColor', 'fontSize', 'textAlign', 'layoutMode',
+        'status', 'moderationComment', 'visibility', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.authorId) &&
+      data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120 &&
+      data.authorGroup is string && data.authorGroup.size() >= 1 && data.authorGroup.size() <= 80 &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+      data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 200 &&
+      data.category is string && data.category.size() <= 40 &&
+      data.category in ['costume_construction', 'graphic_design', 'costume_design', 'environment_design', 'industrial_design', 'engineering_lab'] &&
+      data.concept is string && data.concept.size() >= 1 && data.concept.size() <= 2000 &&
+      data.inspiration is string && data.inspiration.size() >= 1 && data.inspiration.size() <= 2000 &&
+      data.coverImage is string && data.coverImage.size() >= 1 && data.coverImage.size() <= 400000 &&
+      data.sectionsJson is string && data.sectionsJson.size() >= 2 && data.sectionsJson.size() <= 450000 &&
+      data.bgColor is string && data.bgColor.size() >= 4 && data.bgColor.size() <= 32 &&
+      data.textColor is string && data.textColor.size() >= 4 && data.textColor.size() <= 32 &&
+      data.fontSize is string && data.fontSize.size() <= 10 && data.fontSize in ['sm', 'md', 'lg'] &&
+      data.textAlign is string && data.textAlign.size() <= 10 && data.textAlign in ['left', 'center', 'right'] &&
+      data.layoutMode is string && data.layoutMode.size() <= 30 && data.layoutMode in ['classic_split', 'hero_top', 'editorial_grid', 'reverse_split'] &&
+      data.status is string && data.status.size() <= 20 && data.status in ['pending', 'approved', 'rejected'] &&
+      data.moderationComment is string && data.moderationComment.size() <= 1000 &&
+      data.visibility is string && data.visibility.size() <= 20 && data.visibility == 'public' &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidFeedbackMessage(data) {
+      return data.keys().hasAll([
+        'id', 'projectId', 'projectTitle', 'senderId', 'senderName',
+        'recipientId', 'recipientName', 'content', 'encryptedPayload',
+        'attachmentName', 'attachmentData', 'status', 'replyText',
+        'visibility', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'projectId', 'projectTitle', 'senderId', 'senderName',
+        'recipientId', 'recipientName', 'content', 'encryptedPayload',
+        'attachmentName', 'attachmentData', 'status', 'replyText',
+        'visibility', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.projectId) &&
+      data.projectTitle is string && data.projectTitle.size() >= 1 && data.projectTitle.size() <= 200 &&
+      isValidId(data.senderId) &&
+      data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120 &&
+      isValidId(data.recipientId) &&
+      data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 120 &&
+      data.content is string && data.content.size() >= 1 && data.content.size() <= 4000 &&
+      data.encryptedPayload is string && data.encryptedPayload.size() >= 1 && data.encryptedPayload.size() <= 8000 &&
+      data.attachmentName is string && data.attachmentName.size() <= 200 &&
+      data.attachmentData is string && data.attachmentData.size() <= 350000 &&
+      data.status is string && data.status.size() <= 20 && data.status in ['sent', 'delivered', 'read', 'replied'] &&
+      data.replyText is string && data.replyText.size() <= 4000 &&
+      data.visibility is string && data.visibility.size() <= 20 && data.visibility == 'platform' &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidUserNotification(data) {
+      return data.keys().hasAll([
+        'id', 'recipientId', 'senderId', 'type', 'title',
+        'body', 'projectId', 'read', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'recipientId', 'senderId', 'type', 'title',
+        'body', 'projectId', 'read', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.recipientId) &&
+      isValidId(data.senderId) &&
+      data.type is string && data.type.size() <= 30 &&
+      data.type in ['new_feedback', 'message_status', 'moderation_request', 'moderation_result'] &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+      data.body is string && data.body.size() >= 1 && data.body.size() <= 1000 &&
+      isValidId(data.projectId) &&
+      data.read is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // 1. Users Collection (Public Profiles)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isModeratorOrAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().role == 'student' || (isBootstrappedAdmin() && incoming().role == 'admin'));
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Owner updates profile settings (cannot change role)
+          (
+            request.auth.uid == userId &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'studentGroup', 'department',
+              'notifyOnFeedback', 'notifyOnModeration', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Admin updates user role
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['role', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(userId) && isAdmin();
+
+      // Isolated PII Subcollection
+      match /private/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          (request.auth.uid == userId || isAdmin());
+        allow list: if false;
+
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(docId) &&
+          request.auth.uid == userId &&
+          isValidUserPrivate(incoming()) &&
+          incoming().uid == userId &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update, delete: if false;
+      }
+    }
+
+    // 2. Portfolio Projects Collection
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (
+        existing().status == 'approved' ||
+        (isSignedIn() && (existing().authorId == request.auth.uid || isModeratorOrAdmin()))
+      );
+
+      allow list: if existing().visibility == 'public' && (
+        existing().status == 'approved' ||
+        (isSignedIn() && existing().authorId == request.auth.uid) ||
+        isBootstrappedAdmin()
+      );
+
+      allow create: if isSignedIn() &&
+        isValidId(projectId) &&
+        isValidPortfolioProject(incoming()) &&
+        incoming().id == projectId &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().status == 'pending' || isModeratorOrAdmin()) &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isSignedIn() &&
+        isValidId(projectId) &&
+        isValidPortfolioProject(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Author edits project content & custom styling (resets or keeps pending status)
+          (
+            request.auth.uid == existing().authorId &&
+            incoming().status == 'pending' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'authorName', 'authorGroup', 'title', 'subtitle', 'category',
+              'concept', 'inspiration', 'coverImage', 'sectionsJson',
+              'bgColor', 'textColor', 'fontSize', 'textAlign', 'layoutMode',
+              'status', 'moderationComment', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Moderator or Admin approves/rejects project
+          (
+            isModeratorOrAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'moderationComment', 'updatedAt'
+            ])
+          ) ||
+          // Action 3: Admin full override
+          isAdmin()
+        );
+
+      allow delete: if isSignedIn() &&
+        isValidId(projectId) &&
+        (request.auth.uid == existing().authorId || isModeratorOrAdmin());
+    }
+
+    // 3. Feedback Messages & Dialogs Collection
+    match /messages/{messageId} {
+      allow get: if isSignedIn() &&
+        isValidId(messageId) &&
+        (
+          request.auth.uid == existing().senderId ||
+          request.auth.uid == existing().recipientId ||
+          isModeratorOrAdmin()
+        );
+
+      allow list: if isSignedIn() &&
+        existing().visibility == 'platform' &&
+        (
+          existing().senderId == request.auth.uid ||
+          existing().recipientId == request.auth.uid ||
+          isBootstrappedAdmin()
+        );
+
+      allow create: if isSignedIn() &&
+        isValidId(messageId) &&
+        isValidFeedbackMessage(incoming()) &&
+        incoming().id == messageId &&
+        incoming().senderId == request.auth.uid &&
+        incoming().status == 'sent' &&
+        incoming().replyText == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().projectId.matches('^seed_[a-zA-Z0-9_\\-]+$') ||
+          exists(/databases/$(database)/documents/projects/$(incoming().projectId))
+        );
+
+      allow update: if isSignedIn() &&
+        isValidId(messageId) &&
+        isValidFeedbackMessage(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().projectId == existing().projectId &&
+        incoming().senderId == existing().senderId &&
+        incoming().recipientId == existing().recipientId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Recipient (student author) marks read or replies
+          (
+            request.auth.uid == existing().recipientId &&
+            existing().status != 'replied' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'replyText', 'updatedAt'])
+          ) ||
+          // Action 2: Admin / Moderator moderation override
+          isModeratorOrAdmin()
+        );
+
+      allow delete: if isSignedIn() && isValidId(messageId) && isAdmin();
+    }
+
+    // 4. Notifications Collection
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() &&
+        isValidId(notificationId) &&
+        (request.auth.uid == existing().recipientId || isModeratorOrAdmin());
+
+      allow list: if isSignedIn() && existing().recipientId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+        isValidId(notificationId) &&
+        isValidUserNotification(incoming()) &&
+        incoming().id == notificationId &&
+        incoming().senderId == request.auth.uid &&
+        incoming().read == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().projectId.matches('^seed_[a-zA-Z0-9_\\-]+$') ||
+          exists(/databases/$(database)/documents/projects/$(incoming().projectId))
+        );
+
+      allow update: if isSignedIn() &&
+        isValidId(notificationId) &&
+        isValidUserNotification(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().recipientId == existing().recipientId &&
+        incoming().senderId == existing().senderId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        request.auth.uid == existing().recipientId &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+        isValidId(notificationId) &&
+        (request.auth.uid == existing().recipientId || isAdmin());
+    }
+  }
+}

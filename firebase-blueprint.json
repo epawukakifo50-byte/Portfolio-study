@@ -1,0 +1,426 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public profile and role information for a SamGTU student, moderator, or administrator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Unique user identifier matching Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Full name of the student or staff member.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "studentGroup": {
+          "type": "string",
+          "description": "Academic group and course year (e.g., ДИЗ-31, 3 курс).",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "department": {
+          "type": "string",
+          "description": "Faculty or department name at SamGTU.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "System role for access control and moderation.",
+          "enum": ["student", "moderator", "admin"]
+        },
+        "notifyOnFeedback": {
+          "type": "boolean",
+          "description": "Whether the user receives notifications on new feedback messages."
+        },
+        "notifyOnModeration": {
+          "type": "boolean",
+          "description": "Whether the moderator/user receives notifications on moderation events."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "studentGroup",
+        "department",
+        "role",
+        "notifyOnFeedback",
+        "notifyOnModeration",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Isolated PII document storing user email address.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "PortfolioProject": {
+      "title": "PortfolioProject",
+      "description": "Student portfolio project case study with custom visual styling and moderation status.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "authorGroup": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "costume_construction",
+            "graphic_design",
+            "costume_design",
+            "environment_design",
+            "industrial_design",
+            "engineering_lab"
+          ]
+        },
+        "concept": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "inspiration": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "coverImage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400000
+        },
+        "sectionsJson": {
+          "type": "string",
+          "description": "Serialized content sections and gallery media for the case study.",
+          "minLength": 2,
+          "maxLength": 450000
+        },
+        "bgColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "textColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "fontSize": {
+          "type": "string",
+          "enum": ["sm", "md", "lg"]
+        },
+        "textAlign": {
+          "type": "string",
+          "enum": ["left", "center", "right"]
+        },
+        "layoutMode": {
+          "type": "string",
+          "enum": ["classic_split", "hero_top", "editorial_grid", "reverse_split"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "moderationComment": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "authorName",
+        "authorGroup",
+        "title",
+        "subtitle",
+        "category",
+        "concept",
+        "inspiration",
+        "coverImage",
+        "sectionsJson",
+        "bgColor",
+        "textColor",
+        "fontSize",
+        "textAlign",
+        "layoutMode",
+        "status",
+        "moderationComment",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FeedbackMessage": {
+      "title": "FeedbackMessage",
+      "description": "Encrypted feedback message and conversation history between visitor/student and project author.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "recipientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "encryptedPayload": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "attachmentName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "attachmentData": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 350000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["sent", "delivered", "read", "replied"]
+        },
+        "replyText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["platform"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "projectId",
+        "projectTitle",
+        "senderId",
+        "senderName",
+        "recipientId",
+        "recipientName",
+        "content",
+        "encryptedPayload",
+        "attachmentName",
+        "attachmentData",
+        "status",
+        "replyText",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "Notification alert for new feedback responses, message statuses, or moderation queue items.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["new_feedback", "message_status", "moderation_request", "moderation_result"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "recipientId",
+        "senderId",
+        "type",
+        "title",
+        "body",
+        "projectId",
+        "read",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public student, moderator, and admin profile records."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Strictly isolated PII document for user email."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/PortfolioProject" },
+      "description": "Portfolio projects created by students and moderated by staff."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/FeedbackMessage" },
+      "description": "Feedback messages and conversations between users and project authors."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "Real-time notifications for feedback, message statuses, and moderation."
+    }
+  }
+}

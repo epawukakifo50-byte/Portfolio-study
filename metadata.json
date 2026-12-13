@@ -1,0 +1,6 @@
+{
+  "name": "Портфолио студентов СамГТУ",
+  "description": "Платформа портфолио студентов Самарского политеха с системой модерации, кастомизацией кейсов, личным кабинетом и чатом обратной связи.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
